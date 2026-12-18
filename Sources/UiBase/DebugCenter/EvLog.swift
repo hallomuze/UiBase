@@ -149,6 +149,7 @@ public final class EvLogBus: Sendable {
         var minLevel: EvLogLevel
         var writesToFile = true
         var writesToOSLog = true
+        var hidesOSLogMessages: Bool
         var ring: [EvLogEvent] = []
         var ringLimit = 4000
         /// 링버퍼가 바뀔 때마다 증가. 콘솔이 변경 여부만 싸게 확인할 수 있게.
@@ -166,7 +167,12 @@ public final class EvLogBus: Sendable {
         #else
         let initial = EvLogLevel.info
         #endif
-        state = OSAllocatedUnfairLock(initialState: State(minLevel: initial))
+        #if DEBUG
+        let hides = false
+        #else
+        let hides = true
+        #endif
+        state = OSAllocatedUnfairLock(initialState: State(minLevel: initial, hidesOSLogMessages: hides))
         subsystem = Bundle.main.bundleIdentifier ?? "UiBase"
         let (stream, streamContinuation) = AsyncStream.makeStream(of: EvLogEvent.self, bufferingPolicy: .bufferingNewest(2000))
         continuation = streamContinuation
@@ -192,6 +198,15 @@ public final class EvLogBus: Sendable {
     public var writesToOSLog: Bool {
         get { state.withLock { $0.writesToOSLog } }
         set { state.withLock { $0.writesToOSLog = newValue } }
+    }
+
+    /// OSLog(시스템 로그)에 메시지 내용을 가릴지. 기본값: DEBUG = 보임, RELEASE = 가림.
+    /// 가리면 Console.app·sysdiagnose 에서 메시지가 `<private>` 로 보인다 (기기에 Xcode 를 붙인 개발 중에는 보일 수 있음).
+    /// Debug Center 링버퍼와 로그 파일(앱 샌드박스 안)에는 영향이 없다.
+    /// 민감한 내용을 다루는 앱이 아니라서 출시 빌드에서도 시스템 로그로 원인을 보고 싶다면 false 로 둔다.
+    public var hidesOSLogMessages: Bool {
+        get { state.withLock { $0.hidesOSLogMessages } }
+        set { state.withLock { $0.hidesOSLogMessages = newValue } }
     }
 
     /// 메모리에 들고 있는 최근 로그 개수 (기본 4000)
@@ -231,17 +246,22 @@ public final class EvLogBus: Sendable {
                            function: function, line: line,
                            thread: Thread.isMainThread ? "main" : "bg")
 
-        let (toFile, toOSLog): (Bool, Bool) = state.withLock { current in
+        let (toFile, toOSLog, hidesMessage): (Bool, Bool, Bool) = state.withLock { current in
             current.ring.append(event)
             // 매번 removeFirst 하지 않고 여유분이 찼을 때 한 번에 잘라낸다.
             if current.ring.count > current.ringLimit + 200 {
                 current.ring.removeFirst(current.ring.count - current.ringLimit)
             }
             current.revision &+= 1
-            return (current.writesToFile, current.writesToOSLog)
+            return (current.writesToFile, current.writesToOSLog, current.hidesOSLogMessages)
         }
         if toOSLog {
-            logger(for: category).log(level: level.osType, "\(level.emoji) \(message, privacy: .public)")
+            // privacy 는 컴파일 시점 값이어야 해서 두 갈래로 쓴다.
+            if hidesMessage {
+                logger(for: category).log(level: level.osType, "\(level.emoji) \(message, privacy: .private)")
+            } else {
+                logger(for: category).log(level: level.osType, "\(level.emoji) \(message, privacy: .public)")
+            }
         }
         if toFile { continuation.yield(event) }
     }

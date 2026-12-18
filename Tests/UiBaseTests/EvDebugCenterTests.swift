@@ -30,6 +30,17 @@ final class EvDebugCenterTests: XCTestCase {
         XCTAssertEqual(EvLogBus.shared.snapshot().map(\.message), ["keep"])
     }
 
+    func testHidingOSLogKeepsRingAndDefaultsToVisibleInDebug() {
+        #if DEBUG
+        XCTAssertFalse(EvLogBus.shared.hidesOSLogMessages, "DEBUG 빌드 기본값은 보임")
+        #endif
+        EvLogBus.shared.hidesOSLogMessages = true
+        defer { EvLogBus.shared.hidesOSLogMessages = false }
+        EvLog.info("hidden in oslog")
+        XCTAssertEqual(EvLogBus.shared.snapshot().last?.message, "hidden in oslog",
+                       "시스템 로그를 가려도 Debug Center 링버퍼에는 그대로 남아야 한다")
+    }
+
     func testRingIsTrimmedToLimit() {
         EvLogBus.shared.ringLimit = 100
         defer { EvLogBus.shared.ringLimit = 4000 }
