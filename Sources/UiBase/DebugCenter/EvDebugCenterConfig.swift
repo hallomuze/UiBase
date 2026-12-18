@@ -27,18 +27,29 @@ public struct EvDebugAction: Identifiable {
 ///     EvDebugSection("과금", tab: .overview) {
 ///         Toggle("PRO 강제", isOn: $forcePro)
 ///     }
+///
+/// 자주 쓰는 섹션은 `pinned: true` 로 탭 맨 위에 두고, `highlight` 색으로 눈에 띄게 할 수 있다.
+///
+///     EvDebugSection("앱 전환", tab: .overview, pinned: true, highlight: .orange) { ... }
 public struct EvDebugSection: Identifiable {
     public enum Tab: Sendable { case overview, data, tools }
 
     public let id = UUID()
     public let title: String
     public let tab: Tab
+    /// true 면 탭 맨 위(공용 섹션보다 위)에 놓인다.
+    public let pinned: Bool
+    /// 지정하면 제목을 이 색으로, 행 배경을 옅은 같은 색으로 칠한다.
+    public let highlight: Color?
     let content: @MainActor () -> AnyView
 
     public init<Content: View>(_ title: String, tab: Tab = .overview,
+                               pinned: Bool = false, highlight: Color? = nil,
                                @ViewBuilder content: @escaping @MainActor () -> Content) {
         self.title = title
         self.tab = tab
+        self.pinned = pinned
+        self.highlight = highlight
         self.content = { AnyView(content()) }
     }
 }

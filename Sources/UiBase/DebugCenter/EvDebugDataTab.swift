@@ -16,6 +16,7 @@ struct EvDebugDataTab: View {
 
     var body: some View {
         List {
+            EvDebugCustomSections(sections: config.sections, tab: .data, pinned: true)
             if config.features.contains(.dataFiles) {
                 storageSection
                 Section("데이터 파일 (\(model.dataFiles.count))") {
@@ -50,7 +51,7 @@ struct EvDebugDataTab: View {
                 defaultsSection
             }
 
-            EvDebugCustomSections(sections: config.sections, tab: .data)
+            EvDebugCustomSections(sections: config.sections, tab: .data, pinned: false)
 
             if config.features.contains(.dataFiles) {
                 Section("파괴적 작업") {

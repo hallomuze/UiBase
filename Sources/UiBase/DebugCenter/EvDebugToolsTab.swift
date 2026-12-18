@@ -19,6 +19,7 @@ struct EvDebugToolsTab: View {
 
     var body: some View {
         List {
+            EvDebugCustomSections(sections: config.sections, tab: .tools, pinned: true)
             if !config.actions.isEmpty {
                 Section("앱 전용 액션") {
                     ForEach(config.actions) { action in
@@ -29,7 +30,7 @@ struct EvDebugToolsTab: View {
                     }
                 }
             }
-            EvDebugCustomSections(sections: config.sections, tab: .tools)
+            EvDebugCustomSections(sections: config.sections, tab: .tools, pinned: false)
             if config.features.contains(.clock) { clockSection }
             if config.features.contains(.notifications) { notificationSection }
             if config.features.contains(.storeKit) { storeKitSection }

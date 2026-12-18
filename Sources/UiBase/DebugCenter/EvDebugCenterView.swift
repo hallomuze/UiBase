@@ -68,6 +68,7 @@ struct EvDebugOverviewTab: View {
 
     var body: some View {
         List {
+            EvDebugCustomSections(sections: config.sections, tab: .overview, pinned: true)
             Section("빌드 / 디바이스") {
                 Text(summary)
                     .font(.system(.caption, design: .monospaced))
@@ -83,7 +84,7 @@ struct EvDebugOverviewTab: View {
                         .textSelection(.enabled)
                 }
             }
-            EvDebugCustomSections(sections: config.sections, tab: .overview)
+            EvDebugCustomSections(sections: config.sections, tab: .overview, pinned: false)
         }
         .onAppear {
             summary = EvDiagnostics.deviceSummary()
@@ -92,14 +93,26 @@ struct EvDebugOverviewTab: View {
     }
 }
 
-/// 앱이 넣은 섹션을 해당 탭에 그린다.
+/// 앱이 넣은 섹션을 해당 탭에 그린다. pinned 는 탭 맨 위, 나머지는 공용 섹션 아래.
 struct EvDebugCustomSections: View {
     let sections: [EvDebugSection]
     let tab: EvDebugSection.Tab
+    let pinned: Bool
 
     var body: some View {
-        ForEach(sections.filter { section in section.tab == tab }) { section in
-            Section(section.title) { section.content() }
+        ForEach(sections.filter { section in section.tab == tab && section.pinned == pinned }) { section in
+            if let highlight = section.highlight {
+                Section {
+                    section.content()
+                        .listRowBackground(highlight.opacity(0.15))
+                } header: {
+                    Text(section.title)
+                        .font(.headline)
+                        .foregroundStyle(highlight)
+                }
+            } else {
+                Section(section.title) { section.content() }
+            }
         }
     }
 }

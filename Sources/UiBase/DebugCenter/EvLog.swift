@@ -148,6 +148,7 @@ public final class EvLogBus: Sendable {
     private struct State {
         var minLevel: EvLogLevel
         var writesToFile = true
+        var writesToOSLog = true
         var ring: [EvLogEvent] = []
         var ringLimit = 4000
         /// 링버퍼가 바뀔 때마다 증가. 콘솔이 변경 여부만 싸게 확인할 수 있게.
@@ -184,6 +185,13 @@ public final class EvLogBus: Sendable {
     public var writesToFile: Bool {
         get { state.withLock { $0.writesToFile } }
         set { state.withLock { $0.writesToFile = newValue } }
+    }
+
+    /// OSLog(Xcode 콘솔) 출력 여부 (기본 true).
+    /// 앱에 이미 자체 로거가 있고 그 로그를 이 버스로 넘겨 Debug Center 에서만 보려면 false 로 둔다.
+    public var writesToOSLog: Bool {
+        get { state.withLock { $0.writesToOSLog } }
+        set { state.withLock { $0.writesToOSLog = newValue } }
     }
 
     /// 메모리에 들고 있는 최근 로그 개수 (기본 4000)
@@ -223,16 +231,18 @@ public final class EvLogBus: Sendable {
                            function: function, line: line,
                            thread: Thread.isMainThread ? "main" : "bg")
 
-        let toFile: Bool = state.withLock { current in
+        let (toFile, toOSLog): (Bool, Bool) = state.withLock { current in
             current.ring.append(event)
             // 매번 removeFirst 하지 않고 여유분이 찼을 때 한 번에 잘라낸다.
             if current.ring.count > current.ringLimit + 200 {
                 current.ring.removeFirst(current.ring.count - current.ringLimit)
             }
             current.revision &+= 1
-            return current.writesToFile
+            return (current.writesToFile, current.writesToOSLog)
         }
-        logger(for: category).log(level: level.osType, "\(level.emoji) \(message, privacy: .public)")
+        if toOSLog {
+            logger(for: category).log(level: level.osType, "\(level.emoji) \(message, privacy: .public)")
+        }
         if toFile { continuation.yield(event) }
     }
 }
