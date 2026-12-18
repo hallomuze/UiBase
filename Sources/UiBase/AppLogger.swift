@@ -40,7 +40,8 @@ public final class EvLogger {
         if entries.count > maxEntries {
             entries.removeLast(entries.count - maxEntries)
         }
-        print("[UiBase]\(isFailure ? " ⚠️" : "") \(message)")
+        // Debug Center 로그 탭에서도 함께 보이도록 공용 로그 버스로 전달한다 (OSLog 출력 포함).
+        EvLogBus.shared.emit(isFailure ? .warning : .debug, .app, message)
     }
 
     public func clear() {
