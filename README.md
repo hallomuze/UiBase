@@ -59,6 +59,7 @@ extension EvLogCategory { static let widget: EvLogCategory = "widget" }  // 카�
 
 - 링버퍼(메모리 4000줄) + OSLog + 파일(2MB 회전, 6개 보관)에 동시에 기록된다.
 - 기본 기록 레벨: DEBUG = trace, RELEASE = info. `EvLogBus.shared.minLevel` 로 변경.
+- 시스템 로그(OSLog) 내용 가리기: DEBUG = 보임, RELEASE = 가림(`<private>`). `EvLogBus.shared.hidesOSLogMessages` 로 변경. Debug Center 콘솔과 로그 파일에는 영향 없음.
 - 기존 `debugLog()` 도 이 버스로 들어가므로 Debug Center 에서 함께 보인다.
 - 날짜 로직은 `Date.now` 대신 `EvClock.shared.now` 를 쓰면 Debug Center 에서 날짜를 앞뒤로 옮겨 볼 수 있다.
 
